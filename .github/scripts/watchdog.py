@@ -40,6 +40,7 @@ import json
 import os
 import re
 import sys
+import time
 import urllib.error
 import urllib.request
 from datetime import datetime, timedelta, timezone
@@ -138,9 +139,22 @@ def fetch(url, token=None, data=None, method=None):
         req.method = "POST"
     if method:
         req.method = method
-    with urllib.request.urlopen(req, timeout=30) as r:
-        body = r.read()
-    return json.loads(body) if body else {}
+    # A read is retried when the connection drops or GitHub answers 5xx (a dropped connection failed Machine Room
+    # 12-12). Writes are never retried, so nothing gets posted twice.
+    tries = READ_TRIES if req.get_method() == "GET" else 1
+    for attempt in range(1, tries + 1):
+        try:
+            with urllib.request.urlopen(req, timeout=30) as r:
+                body = r.read()
+            return json.loads(body) if body else {}
+        except OSError as e:  # URLError, HTTPError, a dropped connection and timeouts are all OSError
+            if attempt == tries or (isinstance(e, urllib.error.HTTPError) and e.code < 500):
+                raise
+            time.sleep(RETRY_WAIT * attempt)
+
+
+READ_TRIES = 3
+RETRY_WAIT = 5  # seconds; the second retry waits twice as long
 
 
 def when(s):

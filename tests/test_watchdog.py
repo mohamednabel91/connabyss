@@ -375,3 +375,52 @@ def test_real_watch_file_hands_bite_trawl_and_past_forever_restarts_to_the_robot
     assert sorted(k for k in watch["restarted_elsewhere"] if k != "note") == [
         "connabyss/bite", "connabyss/past-forever", "connabyss/trawl"]
     assert "connabyss/connabyss" not in watch["restarted_elsewhere"]  # only this watchdog's token can start runs here
+
+
+def test_a_read_survives_a_dropped_connection_but_a_write_is_never_repeated(monkeypatch):
+    import http.client
+    import urllib.error
+
+    calls = []
+
+    class Reply:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+        def read(self):
+            return b'{"ok": true}'
+
+    def flaky(req, timeout):
+        calls.append(req.get_method())
+        if len(calls) == 1:
+            raise http.client.RemoteDisconnected("Remote end closed connection without response")
+        return Reply()
+
+    monkeypatch.setattr(w.urllib.request, "urlopen", flaky)
+    monkeypatch.setattr(w.time, "sleep", lambda s: None)
+    assert w.fetch("https://api.github.com/x") == {"ok": True}
+    assert calls == ["GET", "GET"]
+
+    calls.clear()
+    try:
+        w.fetch("https://api.github.com/x", data={"a": 1})
+    except http.client.RemoteDisconnected:
+        pass
+    else:
+        raise AssertionError("a failed write must not be retried")
+    assert calls == ["POST"]
+
+    def not_found(req, timeout):
+        calls.append(req.get_method())
+        raise urllib.error.HTTPError(req.full_url, 404, "Not Found", {}, None)
+
+    calls.clear()
+    monkeypatch.setattr(w.urllib.request, "urlopen", not_found)
+    try:
+        w.fetch("https://api.github.com/x")
+    except urllib.error.HTTPError:
+        pass
+    assert calls == ["GET"]  # a 404 is an answer, not a blip
