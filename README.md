@@ -13,7 +13,7 @@ Finish an infinite loop. Find new terms for the OEIS, the big online encyclopedi
 ---
 
 <!-- auto:shift-head -->
-#### Behind it: one person and [56 robots](https://connabyss.github.io/room/). [$0 in robot wages](CREW.md).
+#### Behind it: one person and [57 robots](https://connabyss.github.io/room/). [$0 in robot wages](CREW.md).
 <!-- /auto:shift-head -->
 
 <!-- auto:shift-img -->
