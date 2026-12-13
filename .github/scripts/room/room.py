@@ -4,6 +4,10 @@
     python room.py file room.json       # for each broken robot in an issue repo, ask that repo's own
                                         # room-issue.yml to file (or find) a starter issue about it
 
+CH 12-13: a broken robot is ours to fix, so it never becomes a public issue a stranger might grab. robots.json lists
+no "issue_repos" any more; the robot room's board (connabyss/robot-room issue 5) shows every broken robot with its
+failed run instead. The filing code stays for a repo that ever asks for it again.
+
 Every workflow with a `schedule:` cron in the repos in watchdog/watch.json is a robot. Its state comes from its
 newest finished scheduled or by-hand run:
 - broken: that run failed (cancelled runs are skipped, they say nothing; so is a failed run whose only trouble was

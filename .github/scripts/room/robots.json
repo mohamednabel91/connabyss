@@ -53,5 +53,5 @@
  ],
  "pc_bot": "night-clerk-bite[bot]",
  "pc_repos": ["connabyss/bite", "connabyss/trawl", "connabyss/past-forever"],
- "issue_repos": ["connabyss/bite", "connabyss/trawl", "connabyss/past-forever"]
+ "issue_repos": []
 }

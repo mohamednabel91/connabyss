@@ -178,6 +178,17 @@ def test_every_named_robot_says_what_it_does_in_plain_words():
             assert f"connabyss/{repo}/.github/workflows/{wf}" in robots["robots"]
 
 
+def test_a_broken_robot_never_becomes_a_public_issue():
+    # CH 12-13 ("we dont want anyone jumping on internal issues that we want to fix ourselves"): bite issue 464 asked
+    # strangers to fix the restore drill. Broken robots are listed on the private robot room's board, not filed.
+    robots = json.loads((Path(R.HERE) / "robots.json").read_text(encoding="utf-8"))
+    assert robots["issue_repos"] == []
+    room = {"robots": [{"state": "broken", "repo": r, "key": r + "/.github/workflows/x.yml", "name": "X", "what": ""}
+                       for r in ("connabyss/bite", "connabyss/trawl", "connabyss/past-forever", "connabyss/connabyss")]}
+    asked = []
+    assert R.file_issues(room, robots, lambda *a: asked.append(a)) == [] and asked == []
+
+
 def test_real_robots_file_parses_and_names_known_groups():
     robots = json.loads((Path(R.HERE) / "robots.json").read_text(encoding="utf-8"))
     assert set(robots["repo_group"].values()) <= set(robots["groups"])
