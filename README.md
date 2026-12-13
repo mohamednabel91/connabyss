@@ -13,7 +13,7 @@ Finish an infinite loop. Find new terms for the OEIS, the big online encyclopedi
 - **[Bite](https://github.com/connabyss/bite)** takes each fix back out of your code and reruns the tests. If they still pass, nothing guards that fix. Free, no key. [What it found in public repos](https://github.com/connabyss/bite/blob/main/docs/track-record.md)
 
 <!-- auto:merged-line -->
-**50 pull requests merged into 28 other people's projects**: indexmap, PyBoy, pldb, lumibot, PraisonAI and 23 more. [Every one, with what it fixed](CONTRIBUTIONS.md)
+**53 pull requests merged into 29 other people's projects**: indexmap, PyBoy, pldb, lumibot, RetroArch and 24 more. [Every one, with what it fixed](CONTRIBUTIONS.md)
 <!-- /auto:merged-line -->
 
 ---
