@@ -41,10 +41,12 @@ JARGON = ("overseer", "seat", "seats", "shelf", "doorbell", "night shift", "fron
 
 WORD = re.compile(r"[A-Za-z][A-Za-z'-]*")
 CODE = re.compile(r"`[^`]*`|https?://\S+|<[^>]+>|\]\([^)]*\)")
-LANGS = re.compile(r"\b(two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|\d+)\s+languages\b", re.I)
+# "in 8 languages" counts English too; "translated into 7 languages" and "7 other/more languages" don't.
+LANGS = re.compile(r"\b(translated\s+into\s+)?(two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|\d+)"
+                   r"\s+(other\s+|more\s+)?languages\b", re.I)
 NUM = {w: i for i, w in enumerate("zero one two three four five six seven eight nine ten eleven twelve".split())}
 IMG_MD = re.compile(r"!\[\s*\]\(")
-IMG_HTML = re.compile(r"<img\b(?![^>]*\balt=)[^>]*>", re.I)
+IMG_HTML = re.compile(r"<img\b(?![^>]*(?<![\w-])alt\s*=)[^>]*>", re.I)  # alt = "x" counts, data-alt doesn't
 
 
 def config(root):
@@ -59,15 +61,57 @@ def languages(root):
     return 1 + len(list((Path(root) / "docs" / "i18n").glob("README.*.md")))
 
 
-# A line of script or style inside a page: code, not words a stranger reads.
-SCRIPT = re.compile(r"//|/\*|=>|\b(const|let|var|function|return)\b|[{};]\s*$")
+# Code inside a page is not words a stranger reads: <script>/<style> in HTML, fenced blocks in Markdown.
+SCRIPT_BLOCK = re.compile(r"<(script|style)\b[^>]*>.*?(</\1\s*>|\Z)", re.I | re.S)
+FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})")
+
+
+def mask(path, text):
+    """The file's text with code blanked out, line for line, so line numbers still match the diff."""
+    if path.endswith(".html"):
+        return SCRIPT_BLOCK.sub(lambda m: "\n" * m.group(0).count("\n"), text)
+    if not path.endswith(".md"):
+        return text
+    out, fence = [], None
+    for line in text.split("\n"):
+        m = FENCE.match(line)
+        if fence is None and m:
+            fence = m.group(1)
+            out.append("")
+        elif fence is not None:
+            if m and m.group(1)[0] == fence[0] and len(m.group(1)) >= len(fence) and not line.strip()[len(m.group(1)):]:
+                fence = None
+            out.append("")
+        else:
+            out.append(line)
+    return "\n".join(out)
+
+
+def unquote(p):
+    """git writes an odd path as "a/caf\\303\\251.md": undo that quoting (and the tab after a path with a space)."""
+    p = p.rstrip("\t")
+    if not (len(p) >= 2 and p[0] == p[-1] == '"'):
+        return p
+    raw, i, body = bytearray(), 0, p[1:-1]
+    esc = {"n": 10, "t": 9, '"': 34, "\\": 92, "a": 7, "b": 8, "f": 12, "r": 13, "v": 11}
+    while i < len(body):
+        c = body[i]
+        if c == "\\" and i + 1 < len(body):
+            if body[i + 1] in "01234567":
+                raw.append(int(body[i + 1:i + 4], 8))
+                i += 4
+                continue
+            raw.append(esc.get(body[i + 1], ord(body[i + 1])))
+            i += 2
+            continue
+        raw += c.encode("utf-8")
+        i += 1
+    return raw.decode("utf-8", "replace")
 
 
 def problems(path, line, cfg, langs):
     """What a stranger would trip on in one added line."""
     out, low = [], line.lower()
-    if path.endswith(".html") and SCRIPT.search(CODE.sub(" ", line)):
-        return out
     prose = CODE.sub(" ", line)
     for w in WORD.findall(prose):
         if w.lower() in UK and w.lower() not in cfg["allow"]:
@@ -80,10 +124,13 @@ def problems(path, line, cfg, langs):
         if phrase["text"].lower() in low:
             out.append(f'promises something that was switched off: "{phrase["text"]}" ({phrase["why"]})')
     for m in LANGS.finditer(prose):
-        n = m.group(1).lower()
+        n = m.group(2).lower()
         n = int(n) if n.isdigit() else NUM.get(n)
-        if langs > 1 and n is not None and "readme" in low and n != langs and n != langs - 1:
-            out.append(f'says "{m.group(0)}", but the README is in {langs} languages (English + docs/i18n/)')
+        extra = bool(m.group(1) or m.group(3))  # counts the translations only, not English
+        want = langs - 1 if extra else langs
+        if langs > 1 and n is not None and "readme" in low and n != want:
+            what = f"{langs - 1} translations in docs/i18n/" if extra else f"{langs} languages (English + docs/i18n/)"
+            out.append(f'says "{m.group(0)}", but the README has {what}')
     if IMG_MD.search(line) or IMG_HTML.search(line):
         out.append("a picture with no alt text: say what it shows")
     return out
@@ -91,18 +138,32 @@ def problems(path, line, cfg, langs):
 
 def added_lines(base, root="."):
     """(path, line number, text) for every line the pull request adds to a page strangers read."""
-    diff = subprocess.run(["git", "diff", "--unified=0", "--no-color", base, "HEAD"], cwd=root,
-                          capture_output=True, text=True, encoding="utf-8", check=True).stdout
-    path, n = None, 0
-    for raw in diff.splitlines():
-        if raw.startswith("+++ "):
-            p = raw[6:] if raw.startswith("+++ b/") else None
+    diff = subprocess.run(["git", "-c", "core.quotePath=false", "diff", "--unified=0", "--no-color", base, "HEAD"],
+                          cwd=root, capture_output=True, text=True, encoding="utf-8", check=True).stdout
+    path, n, in_hunk, lines = None, 0, False, None
+    for raw in diff.split("\n"):
+        if raw.startswith("diff --git "):
+            path, in_hunk = None, False
+        elif not in_hunk and raw.startswith("+++ "):
+            p = unquote(raw[4:])
+            p = p[2:] if p.startswith("b/") else None  # "+++ /dev/null": the file was deleted
             path = p if p and READ.search(p) and not SKIP.search(p) else None
+            lines = head_lines(path, root) if path else None
         elif raw.startswith("@@"):
+            in_hunk = True
             n = int(re.search(r"\+(\d+)", raw).group(1))
-        elif path and raw.startswith("+"):
-            yield path, n, raw[1:]
+        elif in_hunk and path and raw.startswith("+"):
+            text = lines[n - 1] if lines is not None and n <= len(lines) else raw[1:]
+            yield path, n, text
             n += 1
+
+
+def head_lines(path, root="."):
+    """The file as HEAD has it, with code blanked out (None if git can't show it)."""
+    got = subprocess.run(["git", "show", f"HEAD:{path}"], cwd=root, capture_output=True)
+    if got.returncode:
+        return None
+    return mask(path, got.stdout.decode("utf-8", "replace").replace("\r\n", "\n")).split("\n")
 
 
 def read(base, root="."):
@@ -124,7 +185,16 @@ def selftest():
     assert say('<img src="a.png" alt="A cat">') == [] and say("![](a.png)") != []
     assert say("A plain, clear sentence.") == []
     assert say("the robot. Room for more") == []  # punctuation between words is not the phrase "robot room"
-    assert problems("room/index.html", "  // every seat lights up", cfg, 8) == []  # script inside a page
+    assert say("The README is translated into seven languages.") == [] and say("README: 7 other languages") == []
+    assert say("The README is in seven languages.")[0].startswith('says "seven languages"')
+    assert say("README, translated into eight languages")[0].endswith("7 translations in docs/i18n/")
+    assert say('<img src="a.png" alt = "A cat">') == [] and say('<img data-alt="x" src="a.png">') != []
+    page = "<p>let it run</p>\n<script>\nlet seat = 1; // colour\n</script>\n<style>.grey{}</style>\n<p>end</p>"
+    assert mask("a.html", page).split("\n") == ["<p>let it run</p>", "", "", "", "", "<p>end</p>"]
+    md = "Text\n```py\ncolour = 1\n~~~\n```\nAfter\n~~~\nmaths\n~~~"
+    assert mask("a.md", md).split("\n") == ["Text", "", "", "", "", "After", "", "", ""]
+    assert problems("a.html", "<p>Then let it return the colour</p>", cfg, 8) != []  # prose with let/return
+    assert unquote('"docs/caf\\303\\251 page.md"') == "docs/café page.md" and unquote("b/my page.md\t") == "b/my page.md"
     assert problems("a.html", '<td><a href="https://x.org">The colour</a></td>', cfg, 8) != []  # a link isn't script
     print("stranger_read selftest: ok")
 
