@@ -138,15 +138,16 @@ def merged_line(prs, names=5):
             f"[Every one, with what it fixed](CONTRIBUTIONS.md)")
 
 
-CARDS = [  # (picture name, where the card goes, alt text); {streak} is filled in live
-    ("bite", "https://github.com/connabyss/bite",
-     "Bite: did your fix really fix it? Two fixes from bite --demo, each taken back out: the tests fail without the "
-     "no-negative-prices fix, and no test fails without the no-0.30000000000000004 fix. pip install bite-check."),
+CARDS = [  # in the order the lead line names them; (picture name, where the card goes, alt text); {streak} is filled in live
     ("pf", "https://connabyss.github.io/past-forever/",
      "Past Forever: start at x = 5, forever x = x × x gives …918212890625, and show x × x = x says yes (proved). "
      "4,311 random loops checked against plain arithmetic, 0 wrong. {streak} Try to break it in your browser."),
-    ("trawl", "https://github.com/connabyss/trawl#where-it-came-from-erdős-problem-727",
-     "Trawl: three new terms of OEIS A343507, a(10) = 19295451536, a(11) = 91328826321, a(12) = 1490709825264."),
+    ("trawl", "https://connabyss.github.io/trawl/",
+     "Trawl: three new terms of OEIS A343507, a(10) = 19295451536, a(11) = 91328826321, a(12) = 1490709825264. "
+     "Run a hunt in your browser."),
+    ("bite", "https://github.com/connabyss/bite",
+     "Bite: did your fix really fix it? Two fixes from bite --demo, each taken back out: the tests fail without the "
+     "no-negative-prices fix, and no test fails without the no-0.30000000000000004 fix. pip install bite-check."),
 ]
 
 
@@ -254,7 +255,8 @@ def shift_alt(key, s):
         if not g["loops"]:
             return f"Past Forever unbroken {g['days']} days, no tries to break it in the last 24 hours. Opens the break-it game."
         return (f"{g['loops']} tries to break Past Forever (make it give a wrong answer) in the last 24 hours, "
-                f"{g['flagged']} flagged for a look. Opens the break-it game.")
+                + (f"{g['flagged']} being checked for a wrong answer" if g["flagged"] else "none gave a wrong answer")
+                + ". Opens the break-it game.")
     return (f"The hunt for the 13th term of OEIS A343507 has cleared every number up to {s['hunt']['cleared_to']:,}. "
             "Opens its live status.")
 

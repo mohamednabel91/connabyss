@@ -329,7 +329,7 @@ def shift_tiles(shift):
     siege = shift.get("siege")
     if siege is not None:
         if siege["loops"]:
-            sub, style = (f"{siege['flagged']} flagged for a look", "bad") if siege["flagged"] else ("0 wrong answers", "good")
+            sub, style = (f"{siege['flagged']} being checked", "bad") if siege["flagged"] else ("0 wrong answers", "good")
             tiles.append(("siege", "tries to break it", short(siege["loops"]), sub, style, "→ the break-it game"))
         elif siege.get("days") is not None:
             tiles.append(("siege", "Past Forever unbroken", plural(siege["days"], "day"), "no tries today", "dim",

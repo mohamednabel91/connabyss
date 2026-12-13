@@ -129,7 +129,7 @@ def test_shift_tiles_say_the_real_numbers():
     assert tiles["siege"][2:5] == ("25", "0 wrong answers", "good")
     assert tiles["hunt"][2:4] == ("17.9T", "no 13th term yet")  # no percent of a made-up end
     flagged = {t[0]: t for t in paint.shift_tiles(shift_cases()[3])}
-    assert flagged["merged"][3] == "2 merged by a robot" and flagged["siege"][3:5] == ("1 flagged for a look", "bad")
+    assert flagged["merged"][3] == "2 merged by a robot" and flagged["siege"][3:5] == ("1 being checked", "bad")
     quiet = {t[0]: t for t in paint.shift_tiles(shift_cases()[1])}
     assert quiet["runs"][3] == "none failed" and quiet["merged"][3] == "a quiet day"
     assert quiet["siege"][1:4] == ("Past Forever unbroken", "3 days", "no tries today")

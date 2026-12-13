@@ -84,13 +84,15 @@ def test_cards_are_one_line_each_linked_to_its_own_page_with_a_phone_swap():
     assert "?v=x" in none and "Nobody has broken it yet." in none
 
 
-def test_art_links_to_the_room_and_the_long_text_is_folded():
+def test_art_links_to_the_room_and_the_project_notes_sit_under_the_cards():
     text = (ROOT / "README.md").read_text(encoding="utf-8")
     art = text[text.index("<!-- auto:art-img -->"):text.index("<!-- /auto:art-img -->")]
     assert "connabyss.github.io/room/" in art
     assert "art/art-phone.png" in art or "art/pen-phone.png" in art and 'media="(max-width: 600px)"' in art
-    fold = text[text.index("<details>"):text.index("</details>")]
-    assert "10-adic" in fold and "can't see the end" in fold and "pip install bite-check" in fold
+    # 12-13: the "how they work" notes sit in plain view right under the cards they explain (as a fold far below,
+    # "they" read as the robots; as a fold here, the ship gate measured its hidden text over the cards)
+    notes = text[text.index("<!-- /auto:cards-img -->"):text.index("<!-- auto:merged-line -->")]
+    assert "<details>" not in text and "can't see the end" in notes and "Bite" in notes and "OEIS A343507" in notes
 
 
 def test_art_img_and_its_caption_and_its_address_changes_each_hour():
@@ -219,3 +221,10 @@ def test_art_caption_link_sits_in_a_sentence():
     text = _re.sub(r"<[^>]+>", "", refresh.ART_CAPTION)
     link = _re.search(r">([^<]+)</a>", refresh.ART_CAPTION).group(1)
     assert len(text.strip()) > len(link) + 10
+
+
+def test_cards_come_in_the_order_the_lead_line_names_them():
+    # 12-13 stranger read: the lead says loop, OEIS, "fixed" (PF, Trawl, Bite) but the cards ran Bite, PF, Trawl
+    lead = (ROOT / "README.md").read_text(encoding="utf-8").split("<!-- auto:cards-img -->")[0]
+    assert lead.index("infinite loop") < lead.index("OEIS") < lead.index("fixed")
+    assert [k for k, _, _ in refresh.CARDS] == ["pf", "trawl", "bite"]
