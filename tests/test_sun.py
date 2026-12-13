@@ -126,8 +126,8 @@ def test_shift_tiles_say_the_real_numbers():
     tiles = {t[0]: t for t in paint.shift_tiles(SHIFT)}
     assert tiles["runs"][2:5] == ("938", "2 failed runs", "bad")
     assert tiles["merged"][2:4] == ("30", "across 6 repos")
-    assert tiles["siege"][2:5] == ("25", "0 got through", "good")
-    assert tiles["hunt"][2:4] == ("17.9T", "term 13 is past this")  # no percent of a made-up end
+    assert tiles["siege"][2:5] == ("25", "0 wrong answers", "good")
+    assert tiles["hunt"][2:4] == ("17.9T", "no 13th term yet")  # no percent of a made-up end
     flagged = {t[0]: t for t in paint.shift_tiles(shift_cases()[3])}
     assert flagged["merged"][3] == "2 merged by a robot" and flagged["siege"][3:5] == ("1 flagged for a look", "bad")
     quiet = {t[0]: t for t in paint.shift_tiles(shift_cases()[1])}
@@ -175,3 +175,14 @@ def test_tiles_and_cards_are_12_px_or_more_where_readme_shows_them(monkeypatch):
         used.clear()
         im = paint.paint_card(c, "wide")
         assert min(used) * 830 * 0.33 / im.width >= 12, (c[0], min(used))
+
+
+def test_every_tile_line_fits_its_tile_side_by_side():
+    # 12-13: "tries to break Past Forever" ran off the edge of the wide tile, live on the profile
+    every = {**SHIFT, "failed": 12345, "by_robots": 99, "repos": 12,
+             "siege": {"loops": 4, "flagged": 3, "outside": 4, "days": 0}}
+    bare_siege = {**SHIFT, "siege": {"loops": 0, "flagged": 0, "outside": 0, "days": 123}}
+    for shift in (SHIFT, every, bare_siege):
+        for key, label, big, sub, style, foot in paint.shift_tiles(shift):
+            for text in (label, sub, foot):
+                assert paint.font("Medium", 27).getlength(text) <= 420 - 2 * 22, (key, text)

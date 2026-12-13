@@ -84,11 +84,11 @@ def test_cards_are_one_line_each_linked_to_its_own_page_with_a_phone_swap():
     assert "?v=x" in none and "Nobody has broken it yet." in none
 
 
-def test_art_comes_first_links_to_the_room_and_the_long_text_is_folded():
+def test_art_links_to_the_room_and_the_long_text_is_folded():
     text = (ROOT / "README.md").read_text(encoding="utf-8")
     art = text[text.index("<!-- auto:art-img -->"):text.index("<!-- /auto:art-img -->")]
-    assert "connabyss.github.io/room/" in art and text.index("/auto:art-img") < text.index("**CH**")
-    assert "art/art-phone.png" in text or "art/pen-phone.png" in text and 'media="(max-width: 600px)"' in text.split("**CH**")[0]
+    assert "connabyss.github.io/room/" in art
+    assert "art/art-phone.png" in art or "art/pen-phone.png" in art and 'media="(max-width: 600px)"' in art
     fold = text[text.index("<details>"):text.index("</details>")]
     assert "10-adic" in fold and "can't see the end" in fold and "pip install bite-check" in fold
 
@@ -112,7 +112,7 @@ SHIFT = {"since": "2026-12-09T23:13:12Z", "at": "2026-12-10T23:13:12Z", "runs": 
 
 def test_shift_head_links_both_claims():
     head = refresh.shift_head(json.dumps({**WALL, "shift": SHIFT}))
-    assert head == ("### One person. [56 robots](https://connabyss.github.io/room/). "
+    assert head == ("#### Behind it: one person and [56 robots](https://connabyss.github.io/room/). "
                     "[$0 in robot wages](CREW.md).")
     assert (ROOT / "CREW.md").exists()
     crew = (ROOT / "CREW.md").read_text(encoding="utf-8")
@@ -163,10 +163,13 @@ def test_et_hour_follows_daylight_time():
     assert refresh.et_hour("2026-07-10T16:59:00Z") == "12 PM ET"
 
 
-def test_shift_report_sits_at_the_very_top():
+def test_the_projects_come_first_and_the_robot_report_after():
+    # 12-13 blind check: a stranger who opened on robot stats called them vanity and didn't follow; with something
+    # to try up top, both judges would
     text = (ROOT / "README.md").read_text(encoding="utf-8")
-    assert text.startswith("<!-- auto:shift-head -->")
-    assert text.index("auto:shift-img") < text.index("auto:art-img")
+    assert text.startswith("### I build small languages and tools")
+    assert text.index("auto:cards-img") < text.index("auto:merged-line") < text.index("auto:shift-head")
+    assert text.index("auto:shift-head") < text.index("auto:shift-img") < text.index("auto:art-img")
 
 
 def test_every_auto_marker_in_the_readme_has_a_part():

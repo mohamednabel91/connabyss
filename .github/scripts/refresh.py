@@ -216,9 +216,10 @@ def merged_query(since, at):
 
 
 def shift_head(data):
-    """The line at the very top: one person, how many robots, what they cost. Each claim links to its receipt."""
+    """The line over the robot tiles (the projects come first): one person, how many robots, what they cost. Each
+    claim links to its receipt."""
     robots = json.loads(data)["shift"]["robots"]
-    return (f"### One person. [{robots} robots]({ROOM_PAGE}). [$0 in robot wages](CREW.md).")
+    return (f"#### Behind it: one person and [{robots} robots]({ROOM_PAGE}). [$0 in robot wages](CREW.md).")
 
 
 def shift_links(shift):
@@ -301,8 +302,8 @@ def shift_img(data, hire=False):
         f'<a href="{links[k]}"><picture>{phone.format(src=f"{SUN}/shift-{k}-phone.png?v={v}")}'
         f'<img src="{SUN}/blank.png" width="50%" alt=""></picture></a>'
         for k in keys)
-    note = (f"What my robots did in the last 24 hours, as of {utc_time(shift['at'])}. A GitHub Actions job redraws "
-            "these tiles through the day; tap one to see where its number comes from.")
+    note = (f"Small automated programs test, review and publish these projects around the clock. Here is what they did "
+            f"in the last 24 hours, as of {utc_time(shift['at'])}. Tap a number to check it.")
     if hire:
         note += f' <a href="{HIRE}">Hire the night shift for your repo →</a>'
     return f"<sub>{note}</sub>\n\n" + desk + stacked
@@ -313,7 +314,7 @@ ART_ALT = ("A chart of my robots' last 24 hours, one row per project: the line s
            "pink dots are failures and gold diamonds are pull requests other people got merged. "
            "Opens the Machine Room, where each run links to its log.")
 
-ART_CAPTION = ("<p><sub>A robot redraws this chart from the last 24 hours of real runs. "
+ART_CAPTION = ("<p><sub>The same 24 hours as a chart, one row per project: the line is work started, pink dots are failures, gold diamonds are other people's pull requests merged. "
                "<a href=\"https://connabyss.github.io/room/\">Every run, with its log →</a></sub></p>")
 
 
