@@ -198,10 +198,34 @@ def search_pages():
 _prs = None
 
 
+# Pull requests a maintainer landed as commits of their own (RetroArch merges by hand, so GitHub shows them closed,
+# not merged, and the search misses them). The Repair log keeps the list; the profile counts them too, so both say
+# the same number (12-13 stranger read: profile 50 in 28 projects, Repair log 53 in 29).
+LANDED = "https://raw.githubusercontent.com/connabyss/connabyss.github.io/main/repairs/landed.json"
+
+
+def with_landed(prs, text):
+    """Add the landed-by-hand pull requests to the searched ones, newest first, never one twice."""
+    seen = {(pr["repo"], pr["number"]) for pr in prs}
+    out = list(prs)
+    for r in json.loads(text):
+        if (r["repo"], r["pr"]) in seen:
+            continue
+        title = re.sub(r"^\w+(\([^)]*\))?!?: ", "", r["title"])
+        out.append({"repo": r["repo"], "name": NAMES.get(r["repo"].split("/")[1], r["repo"].split("/")[1]),
+                    "number": r["pr"], "url": r["url"], "closed": r["date"] + "T00:00:00Z",
+                    "title": title[:1].upper() + title[1:]})
+    return sorted(out, key=lambda pr: pr["closed"], reverse=True)
+
+
 def prs():
     global _prs
     if _prs is None:
         _prs = merged_prs(search_pages())
+        try:
+            _prs = with_landed(_prs, fetch(LANDED))
+        except (OSError, ValueError, KeyError) as e:  # the site is down: count what the search found, say why
+            print(f"landed.json not read ({e}); counting searched pull requests only")
     return _prs
 
 

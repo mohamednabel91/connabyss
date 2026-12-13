@@ -228,3 +228,16 @@ def test_cards_come_in_the_order_the_lead_line_names_them():
     lead = (ROOT / "README.md").read_text(encoding="utf-8").split("<!-- auto:cards-img -->")[0]
     assert lead.index("infinite loop") < lead.index("OEIS") < lead.index("fixed")
     assert [k for k, _, _ in refresh.CARDS] == ["pf", "trawl", "bite"]
+
+
+def test_hand_landed_pull_requests_count_once_so_the_profile_matches_the_repair_log():
+    searched = [{"repo": "a/x", "name": "x", "number": 1, "url": "u", "closed": "2026-12-10T00:00:00Z", "title": "T"}]
+    landed = json.dumps([
+        {"date": "2026-12-05", "repo": "libretro/RetroArch", "pr": 20220, "title": "rtga: decode 16-bit colour",
+         "url": "https://github.com/libretro/RetroArch/commit/22c363e73"},
+        {"date": "2026-12-10", "repo": "a/x", "pr": 1, "title": "T", "url": "u"},  # already counted: not twice
+    ])
+    out = refresh.with_landed(searched, landed)
+    assert [(p["repo"], p["number"]) for p in out] == [("a/x", 1), ("libretro/RetroArch", 20220)]
+    assert out[1]["title"] == "Decode 16-bit colour" and out[1]["name"] == "RetroArch"
+    assert refresh.merged_line(out).startswith("**2 pull requests merged into 2 other people's projects**")
