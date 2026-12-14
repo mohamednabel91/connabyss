@@ -4,7 +4,8 @@ name: Missed-run watchdog
 # demo recorder after a release), restarts any that missed their last run, and logs each
 # restart to watchdog/log.jsonl. Other repos need a WATCHDOG_TOKEN secret to be restarted;
 # without it they're only reported. What it can't fix (a failed run, a restart that didn't
-# work, an expired token) goes in one issue here that closes itself when all is well.
+# work, an expired token) goes in the run summary and fails the run, so the private robot room's board shows it.
+# Never a public issue.
 # No AI, no API key.
 
 on:
@@ -22,7 +23,6 @@ on:
 permissions:
   actions: write  # to restart this repo's own workflows
   contents: write  # to commit the log
-  issues: write  # the one "Watchdog: something needs a look" issue
 
 concurrency:
   group: watchdog
@@ -46,13 +46,15 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python .github/scripts/watchdog.py --dry-run
       - name: Check and restart
+        id: check
         if: github.event_name != 'pull_request'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           WATCHDOG_TOKEN: ${{ secrets.WATCHDOG_TOKEN }}
         run: python .github/scripts/watchdog.py
       - name: Commit the log if anything was restarted
-        if: github.event_name != 'pull_request'
+        # also after a red check: a restart it made is logged even when something else needs a look
+        if: always() && github.event_name != 'pull_request' && steps.check.outcome != 'skipped'
         run: |
           git add watchdog/log.jsonl
           git diff --cached --quiet && { echo "Nothing restarted."; exit 0; }

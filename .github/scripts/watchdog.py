@@ -29,9 +29,11 @@ Rules that keep it calm:
   reported.
 
 And it makes sure a person hears about what it can't fix: a scheduled run that failed, a
-restart that didn't work, a repo the WATCHDOG_TOKEN can't reach (it expires), all go in ONE
-issue in this repo ("Watchdog: something needs a look"), edited in place, and closed with a
-note once everything is fine again.
+restart that didn't work, a repo the WATCHDOG_TOKEN can't reach (it expires). Those go in the
+run's summary and the run fails, so the robot room's board (connabyss/robot-room issue 5) shows
+the watchdog as broken with that run linked. Never a public issue: this is plumbing, and CH's
+profile repo is for strangers (CH 12-14, after it asked in public for a welcome bot on
+this-repo-dies).
 
 No AI, no API key, no packages.
 """
@@ -51,8 +53,6 @@ GRACE = timedelta(hours=3)  # GitHub often starts scheduled runs hours late; see
 TOO_OLD = timedelta(days=2)
 FREQUENT = timedelta(hours=6)
 SILENT = timedelta(hours=3)  # a frequent workflow with no run at all for this long is restarted
-ISSUE_MARK = "<!-- watchdog-issue -->"
-ISSUE_TITLE = "Watchdog: something needs a look"
 ROOT = Path(__file__).resolve().parents[2]
 
 
@@ -438,40 +438,12 @@ def welcome_gaps(gh, cfg):
     return out
 
 
-def issue_body(found, now):
-    return (f"{ISSUE_MARK}\nThe missed-run watchdog found things it can't fix by itself "
-            f"(checked {now:%a %b %d %H:%M} UTC):\n\n" + "\n".join(found) +
-            "\n\nThis issue is edited in place each hour and closes itself once everything is fine again. "
-            "Full table: the latest [watchdog run](../actions/workflows/watchdog.yml).\n")
-
-
-def same_problems(a, b):
-    """Bodies match apart from the 'checked at' time, so the issue isn't edited every hour for nothing."""
-    strip = lambda t: re.sub(r"\(checked [^)]*\)", "", t or "")  # noqa: E731
-    return strip(a) == strip(b)
-
-
-def sync_issue(gh, repo, found, now, dry_run=False):
-    """Open, edit or close the ONE watchdog issue. Returns what it did, for the log."""
-    issues = gh.get(f"/repos/{repo}/issues?state=open&creator=github-actions%5Bbot%5D&per_page=100")
-    mine = next((i for i in issues if ISSUE_MARK in (i.get("body") or "") and "pull_request" not in i), None)
-    if dry_run:
-        return "dry run"
-    if found:
-        body = issue_body(found, now)
-        if mine is None:
-            gh.fetch(f"{API}/repos/{repo}/issues", gh.read, {"title": ISSUE_TITLE, "body": body})
-            return "opened"
-        if not same_problems(mine["body"], body):
-            gh.fetch(f"{API}/repos/{repo}/issues/{mine['number']}", gh.read, {"body": body}, method="PATCH")
-            return "updated"
-        return "unchanged"
-    if mine is not None:
-        gh.fetch(f"{API}/repos/{repo}/issues/{mine['number']}/comments", gh.read,
-                 {"body": f"All clear at {now:%a %b %d %H:%M} UTC: every watched workflow ran and nothing failed. Closing."})
-        gh.fetch(f"{API}/repos/{repo}/issues/{mine['number']}", gh.read, {"state": "closed"}, method="PATCH")
-        return "closed"
-    return "none"
+def needs_look(found, now):
+    """What a person has to fix, for the run summary (never a public issue). Empty when all is well."""
+    if not found:
+        return ""
+    return (f"\n## Needs a look (checked {now:%a %b %d %H:%M} UTC)\n\nThe missed-run watchdog found things it can't "
+            "fix by itself:\n\n" + "\n".join(found) + "\n")
 
 
 def main(argv):
@@ -491,22 +463,21 @@ def main(argv):
     text = summary(rows, log)
     found = problems(rows, log, tokens)
     found += welcome_gaps(gh, watch.get("welcome"))
-    try:
-        print("Watchdog issue:", sync_issue(gh, own, found, now, dry_run=dry))
-    except urllib.error.URLError as e:
-        print(f"Watchdog issue: couldn't update ({getattr(e, 'code', e)})")
-    print(text)
+    look = needs_look(found, now)
+    print(text + look)
     out = os.environ.get("GITHUB_STEP_SUMMARY")
     if out:
         with open(out, "a", encoding="utf-8") as f:
-            f.write(text)
+            f.write(text + look)
     if log and not dry:
         path = ROOT / "watchdog" / "log.jsonl"
         new = fresh_lines(path.read_text(encoding="utf-8") if path.exists() else "", log)
         if new:
             with open(path, "a", encoding="utf-8") as f:
                 f.write("".join(new))
-    return 0
+    # Something a person must fix: the run goes red, so the robot room's board shows it (the workflow still commits
+    # the log first). A pull request's dry run never goes red for the live state of other repos.
+    return 1 if look and not dry else 0
 
 
 if __name__ == "__main__":

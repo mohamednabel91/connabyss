@@ -164,22 +164,21 @@ class IssueGitHub:
         return {}
 
 
-def test_one_issue_opened_edited_only_on_change_and_closed_when_clear():
-    gh = IssueGitHub([])
-    assert w.sync_issue(gh, "me/a", ["- broke"], NOW) == "opened"
-    assert gh.calls[0][1] == "me/a/issues" and w.ISSUE_MARK in gh.calls[0][2]["body"]
-    body = gh.calls[0][2]["body"]
-    gh = IssueGitHub([{"number": 5, "body": body.replace("Tue", "Wed")}])
-    assert w.sync_issue(gh, "me/a", ["- broke"], NOW + timedelta(hours=1)) == "unchanged" and gh.calls == []
-    assert w.sync_issue(gh, "me/a", ["- broke", "- also"], NOW) == "updated"
-    assert gh.calls[-1][:2] == ("PATCH", "me/a/issues/5")
-    gh = IssueGitHub([{"number": 5, "body": body}])
-    assert w.sync_issue(gh, "me/a", [], NOW) == "closed"
-    assert gh.calls[-1] == ("PATCH", "me/a/issues/5", {"state": "closed"})
-    assert w.sync_issue(IssueGitHub([]), "me/a", [], NOW) == "none"
-    # someone else's issue with the same title is never touched
-    gh = IssueGitHub([{"number": 9, "body": "a person's issue"}])
-    assert w.sync_issue(gh, "me/a", [], NOW) == "none" and gh.calls == []
+def test_what_needs_a_look_goes_in_the_run_summary_never_a_public_issue():
+    """CH 12-14: the watchdog opened a public issue on his profile repo asking for a welcome bot. Plumbing lives in
+    the private robot room: the findings go in the run summary and the run fails, so the room's board shows it."""
+    text = w.needs_look(["- broke"], NOW)
+    assert "Needs a look" in text and "- broke" in text
+    assert w.needs_look([], NOW) == ""
+    workflow = (Path(__file__).resolve().parents[1] / ".github" / "workflows" / "watchdog.yml").read_text(encoding="utf-8")
+    assert not hasattr(w, "sync_issue") and "issues: write" not in workflow
+
+
+def test_this_repo_dies_needs_no_welcome_bot():
+    """Its game robot answers every save pull request in its own voice; a welcome bot would double up."""
+    import json
+    watch = json.loads((Path(__file__).resolve().parents[1] / "watchdog" / "watch.json").read_text(encoding="utf-8"))
+    assert "connabyss/this-repo-dies" in watch["welcome"]["skip"]
 
 
 def test_other_repo_without_token_is_only_reported():

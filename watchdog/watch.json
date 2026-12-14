@@ -30,6 +30,6 @@
   "note": "Every public, non-fork repo of this owner that has had a pull request from someone else must have this file (the hello + thank-you bot). skip: repos left out on purpose, with the reason.",
   "owner": "connabyss",
   "file": ".github/workflows/welcome.yml",
-  "skip": {}
+  "skip": {"connabyss/this-repo-dies": "the game's own robot answers every save pull request in its own voice; a welcome bot would double up and break that voice"}
  }
 }
