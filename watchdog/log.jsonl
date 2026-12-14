@@ -155,3 +155,7 @@
 {"at": "2026-12-14T11:15Z", "repo": "connabyss/past-forever", "workflow": "codeql", "why": "missed the Mon 07:41 UTC run", "result": "left to the Robot manager (bite issue 407)"}
 {"at": "2026-12-14T11:15Z", "repo": "connabyss/bite", "workflow": "codeql", "why": "missed the Mon 07:41 UTC run", "result": "left to the Robot manager (bite issue 407)"}
 {"at": "2026-12-14T11:15Z", "repo": "connabyss/trawl", "workflow": "codeql", "why": "missed the Mon 07:41 UTC run", "result": "left to the Robot manager (bite issue 407)"}
+{"at": "2026-12-14T12:25Z", "repo": "connabyss/connabyss.github.io", "workflow": "sitemap dates", "why": "missed the Mon 09:17 UTC run", "result": "restarted"}
+{"at": "2026-12-14T12:25Z", "repo": "connabyss/bite", "workflow": "links", "why": "missed the Mon 09:17 UTC run", "result": "left to the Robot manager (bite issue 407)"}
+{"at": "2026-12-14T12:25Z", "repo": "connabyss/bite", "workflow": "self-check", "why": "missed the Mon 09:23 UTC run", "result": "left to the Robot manager (bite issue 407)"}
+{"at": "2026-12-14T12:25Z", "repo": "connabyss/bite", "workflow": "welcome keeper", "why": "missed the Mon 06:41 UTC run", "result": "left to the Robot manager (bite issue 407)"}
