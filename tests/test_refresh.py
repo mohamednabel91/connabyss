@@ -60,11 +60,37 @@ def test_sun_caption_is_one_small_line():
     assert cap.startswith("<sub>") and cap.endswith("</sub>") and "\n" not in cap and len(cap) < 200
 
 
-def test_merged_line_is_bold_count_a_few_names_and_one_link():
-    line = refresh.merged_line(prs(["A", "A", "B", "C", "D", "E", "F", "G"]))
-    assert line.startswith("**8 pull requests merged into 7 other people's projects**: A, B, C, D, E and 2 more.")
-    assert line.count("](") == 1 and "(CONTRIBUTIONS.md)" in line and "\n" not in line
-    assert " and " not in refresh.merged_line(prs(["A", "B"])).split("**")[2].split("[")[0]
+def test_merged_line_is_bold_count_linked_names_then_the_oeis_credits():
+    line = refresh.merged_line(prs(["A", "A", "B", "C", "D", "E", "F", "G", "H"]))
+    first, oeis = line.split("  \n")
+    assert first.startswith("**9 PRs merged into 8 other projects**: [A](https://github.com/o/A/pull/0)")
+    assert first.endswith(" · [and 2 more](CONTRIBUTIONS.md)") and first.count("](") == 7  # 6 names + the list
+    assert oeis.startswith("**Credited in the OEIS** (the number-sequence encyclopedia): [A343507](https://oeis.org/A343507)") and "A402223" in oeis
+    assert refresh.merged_line(prs(["A", "B"])).split("  \n")[0].endswith(" · [every one](CONTRIBUTIONS.md)")
+
+
+def test_merged_line_names_the_biggest_projects_first_and_falls_back_to_newest():
+    # 12-14 audit: the line named the newest projects (pldb, lumibot) and none of the big ones (LightRAG, RetroArch)
+    p = prs(["new", "mid", "big"])
+    stars = {"o/big": 40000, "o/mid": 900}
+    assert refresh.merged_line(p, stars).index("[big]") < refresh.merged_line(p, stars).index("[mid]") \
+        < refresh.merged_line(p, stars).index("[new]")
+    assert refresh.merged_line(p, {}).index("[new]") < refresh.merged_line(p, {}).index("[big]")  # no stars: newest
+
+
+def test_repo_stars_asks_in_short_queries_and_survives_a_dead_search(monkeypatch):
+    asked = []
+    def fake(url, token=False):
+        q = refresh.urllib.parse.parse_qs(refresh.urllib.parse.urlparse(url).query)["q"][0]
+        asked.append(q)
+        if len(asked) == 2:
+            raise OSError("down")
+        return json.dumps({"items": [{"full_name": r[5:], "stargazers_count": 7} for r in q.split()]})
+    monkeypatch.setattr(refresh, "fetch", fake)
+    p = prs([f"project-number-{i:02d}" for i in range(30)])
+    stars = refresh.repo_stars(p)
+    assert len(asked) > 2 and all(len(q) <= 256 for q in asked)  # GitHub refuses longer search queries
+    assert 0 < len(stars) < 30 and set(stars.values()) == {7}
 
 
 def test_cards_are_one_line_each_linked_to_its_own_page_with_a_phone_swap():
@@ -91,7 +117,7 @@ def test_art_links_to_the_room_and_the_project_notes_sit_under_the_cards():
     assert "art/art-phone.png" in art or "art/pen-phone.png" in art and 'media="(max-width: 600px)"' in art
     # 12-13: the "how they work" notes sit in plain view right under the cards they explain (as a fold far below,
     # "they" read as the robots; as a fold here, the ship gate measured its hidden text over the cards)
-    notes = text[text.index("<!-- /auto:cards-img -->"):text.index("<!-- auto:merged-line -->")]
+    notes = text[text.index("<!-- /auto:cards-img -->"):text.index("<!-- auto:shift-head -->")]
     assert "<details>" not in text and "can't see the end" in notes and "Bite" in notes and "OEIS A343507" in notes
 
 
@@ -170,7 +196,9 @@ def test_the_projects_come_first_and_the_robot_report_after():
     # to try up top, both judges would
     text = (ROOT / "README.md").read_text(encoding="utf-8")
     assert text.startswith("### I build small languages and tools")
-    assert text.index("auto:cards-img") < text.index("auto:merged-line") < text.index("auto:shift-head")
+    # 12-14: the receipts (merged upstream, OEIS credits) sit right under the headline, before the cards
+    assert text.index("auto:merged-line") < text.index("Finish an infinite loop") < text.index("auto:cards-img")
+    assert text.index("auto:cards-img") < text.index("auto:shift-head")
     assert text.index("auto:shift-head") < text.index("auto:shift-img") < text.index("auto:art-img")
 
 
@@ -225,7 +253,8 @@ def test_art_caption_link_sits_in_a_sentence():
 
 def test_cards_come_in_the_order_the_lead_line_names_them():
     # 12-13 stranger read: the lead says loop, OEIS, "fixed" (PF, Trawl, Bite) but the cards ran Bite, PF, Trawl
-    lead = (ROOT / "README.md").read_text(encoding="utf-8").split("<!-- auto:cards-img -->")[0]
+    text = (ROOT / "README.md").read_text(encoding="utf-8")
+    lead = text[text.index("<!-- /auto:merged-line -->"):text.index("<!-- auto:cards-img -->")]  # the line right above the cards
     assert lead.index("infinite loop") < lead.index("OEIS") < lead.index("fixed")
     assert [k for k, _, _ in refresh.CARDS] == ["pf", "trawl", "bite"]
 
@@ -240,4 +269,4 @@ def test_hand_landed_pull_requests_count_once_so_the_profile_matches_the_repair_
     out = refresh.with_landed(searched, landed)
     assert [(p["repo"], p["number"]) for p in out] == [("a/x", 1), ("libretro/RetroArch", 20220)]
     assert out[1]["title"] == "Decode 16-bit colour" and out[1]["name"] == "RetroArch"
-    assert refresh.merged_line(out).startswith("**2 pull requests merged into 2 other people's projects**")
+    assert refresh.merged_line(out).startswith("**2 PRs merged into 2 other projects**")

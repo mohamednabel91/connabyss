@@ -129,13 +129,45 @@ def sun_caption(data):
             "request, each star is a new OEIS term.</sub>")
 
 
-def merged_line(prs, names=5):
-    """The upstream count, up top: how many pull requests, into how many projects, the newest few by name."""
+def repo_stars(prs):
+    """Stars of every project with a merged pull request, from the repository search (a few repos per call: the
+    search takes at most 256 characters). A project the search can't see just counts as 0."""
+    repos = sorted({pr["repo"] for pr in prs})
+    stars, chunk = {}, []
+    for repo in repos + [None]:
+        q = " ".join(f"repo:{r}" for r in chunk + ([repo] if repo else []))
+        if repo is not None and len(q) <= 250:
+            chunk.append(repo)
+            continue
+        if chunk:
+            url = "https://api.github.com/search/repositories?" + urllib.parse.urlencode(
+                {"q": " ".join(f"repo:{r}" for r in chunk), "per_page": 100})
+            try:
+                for item in json.loads(fetch(url, token=True))["items"]:
+                    stars[item["full_name"].lower()] = item["stargazers_count"]
+            except (OSError, ValueError, KeyError) as e:  # the search is down: those projects sort as newest first
+                print(f"stars not read ({e})")
+        chunk = [repo] if repo else []
+    return stars
+
+
+# Credits in the OEIS (checked on oeis.org 12-14): new terms in A343507 (a(10)-a(12)) and A398813 (a(7)), and my own A402223.
+OEIS_CREDITS = [("A343507", ""), ("A398813", ""), ("A402223", "my own")]
+
+
+def merged_line(prs, stars=None, names=6):
+    """The receipts, right under the headline: how many pull requests into how many projects, the biggest few
+    projects by name (most stars first, each linked to my newest merged pull request there; newest first when the
+    stars can't be read), then the OEIS credits. 12-14: a maintainer skims past pictures but stops for this."""
     groups = by_project(prs)
-    shown = ", ".join(g[0]["name"] for g in groups[:names])
-    more = f" and {len(groups) - names} more" if len(groups) > names else ""
-    return (f"**{len(prs)} pull requests merged into {len(groups)} other people's projects**: {shown}{more}. "
-            f"[Every one, with what it fixed](CONTRIBUTIONS.md)")
+    if stars:
+        groups = sorted(groups, key=lambda g: -stars.get(g[0]["repo"].lower(), 0))  # stable: ties stay newest first
+    shown = " · ".join(f"[{g[0]['name']}]({g[0]['url']})" for g in groups[:names])
+    more = f" · [and {len(groups) - names} more]" if len(groups) > names else " · [every one]"
+    oeis = " · ".join(f"[{a}](https://oeis.org/{a})" + (f" ({what})" if what else "") for a, what in OEIS_CREDITS)
+    # short on purpose: the ship gate allows 70 words on the first phone screen
+    return (f"**{len(prs)} PRs merged into {len(groups)} other projects**: {shown}"
+            f"{more}(CONTRIBUTIONS.md)  \n**Credited in the OEIS** (the number-sequence encyclopedia): {oeis}")
 
 
 CARDS = [  # in the order the lead line names them; (picture name, where the card goes, alt text); {streak} is filled in live
@@ -376,7 +408,7 @@ PARTS = {
     "shift-img": ("README.md", lambda: shift_img(own("wall", "wall.json"), is_public(HIRE))),
     "art-img": ("README.md", lambda: art_img(own("art", "art.json"))),
     "cards-img": ("README.md", lambda: cards_img(own("wall", "wall.json"))),
-    "merged-line": ("README.md", lambda: merged_line(prs())),
+    "merged-line": ("README.md", lambda: merged_line(prs(), repo_stars(prs()))),
     "sponsors": ("README.md", lambda: sponsors(fetch(f"{RAW}/bite/main/README.md"))),
     "merged-all": ("CONTRIBUTIONS.md", lambda: merged_list(prs())),
 }
