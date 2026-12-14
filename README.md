@@ -30,7 +30,7 @@ Finish an infinite loop, find new OEIS terms, check whether your AI really fixed
 <!-- /auto:shift-img -->
 
 <!-- auto:art-img -->
-<a href="https://connabyss.github.io/room/"><picture><source media="(max-width: 600px)" srcset="https://raw.githubusercontent.com/connabyss/connabyss/art/pen-phone.png?v=2026-12-14T06"><img src="https://raw.githubusercontent.com/connabyss/connabyss/art/pen.png?v=2026-12-14T06" width="100%" alt="A chart of my robots' last 24 hours, one row per project: the line shows how many automated runs started, pink dots are failures and gold diamonds are pull requests other people got merged. Opens the Machine Room, where each run links to its log."></picture></a>
+<a href="https://connabyss.github.io/room/"><picture><source media="(max-width: 600px)" srcset="https://raw.githubusercontent.com/connabyss/connabyss/art/pen-phone.png?v=2026-12-14T07"><img src="https://raw.githubusercontent.com/connabyss/connabyss/art/pen.png?v=2026-12-14T07" width="100%" alt="A chart of my robots' last 24 hours, one row per project: the line shows how many automated runs started, pink dots are failures and gold diamonds are pull requests other people got merged. Opens the Machine Room, where each run links to its log."></picture></a>
 <p><sub>The same 24 hours as a chart, one row per project: the line is work started, pink dots are failures, gold diamonds are other people's pull requests merged. <a href="https://connabyss.github.io/room/">Every run, with its log →</a></sub></p>
 <!-- /auto:art-img -->
 
