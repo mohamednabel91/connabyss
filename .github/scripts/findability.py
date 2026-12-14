@@ -31,7 +31,8 @@ import urllib.error
 import urllib.request
 
 OWNER = "connabyss"
-HOME_REPO = "connabyss"  # where the report issue lives
+HOME_REPO = "connabyss"  # where the old public report issue lived (closed once; the report is in the robot room now)
+DOOR = "https://api.github.com/repos/connabyss/bite/actions/workflows/room-note.yml/dispatches"  # into the room
 SITEMAP = "https://connabyss.github.io/sitemap.xml"
 LLMS = "https://connabyss.github.io/llms.txt"
 SCORECARD = "https://api.scorecard.dev/projects/github.com/{owner}/{name}"
@@ -64,8 +65,9 @@ def http(url, method="GET", data=None, token=False):
     req = urllib.request.Request(url, method=method, data=data,
                                  headers={"User-Agent": "findability-check",
                                           "Accept": "application/vnd.github+json, text/html, */*"})
-    if token and os.environ.get("GITHUB_TOKEN"):
-        req.add_header("Authorization", "Bearer " + os.environ["GITHUB_TOKEN"])
+    key = token if isinstance(token, str) else "GITHUB_TOKEN"  # token="WATCHDOG_TOKEN": the one that starts bite's door
+    if token and os.environ.get(key):
+        req.add_header("Authorization", "Bearer " + os.environ[key])
     if data is not None:
         req.add_header("Content-Type", "application/json")
     try:
@@ -310,22 +312,26 @@ def find_issue(fetch=http):
 
 
 def publish(report, fetch=http):
-    """Create, update, reopen or close the one report issue. Returns what it did."""
-    text = render(report)
+    """Send the report to the private robot room (bite's room-note.yml opens, edits or closes ONE room issue), and
+    close the old public report issue if it's still open. A report for the maintainer never opens in a public repo
+    (CH 12-14). Returns what it did."""
     issue = find_issue(fetch)
-    api = f"https://api.github.com/repos/{OWNER}/{HOME_REPO}/issues"
-    if issue is None:
-        if not report:
-            return "all clear, no issue needed"
-        data = json.dumps({"title": TITLE, "body": text}).encode()
-        s, _ = fetch(api, method="POST", data=data, token=True)
-        return f"opened the report issue (HTTP {s})"
-    state = "open" if report else "closed"
-    if issue.get("body") == text and issue.get("state") == state:
-        return "report unchanged"
-    data = json.dumps({"body": text, "state": state}).encode()
-    s, _ = fetch(f"{api}/{issue['number']}", method="PATCH", data=data, token=True)
-    return f"report issue #{issue['number']} now {state} (HTTP {s})"
+    said = []
+    if issue is not None and issue.get("state") == "open":
+        api = f"https://api.github.com/repos/{OWNER}/{HOME_REPO}/issues/{issue['number']}"
+        fetch(api + "/comments", method="POST", token=True,
+              data=json.dumps({"body": "This report goes to the maintainer privately now. Closing."}).encode())
+        s, _ = fetch(api, method="PATCH", data=json.dumps({"state": "closed"}).encode(), token=True)
+        said.append(f"closed the old public issue #{issue['number']} (HTTP {s})")
+    inputs = {"from": f"{OWNER}/{HOME_REPO}", "title": TITLE, "body": render(report)[:60000],
+              "state": "open" if report else "closed"}
+    s, _ = fetch(DOOR, method="POST", data=json.dumps({"ref": "main", "inputs": inputs}).encode(),
+                 token="WATCHDOG_TOKEN")
+    if s != 204:
+        raise RuntimeError(f"couldn't start bite's room-note.yml (HTTP {s}): the report is never filed in public "
+                           "instead. WATCHDOG_TOKEN needs Actions: write on connabyss/bite.")
+    said.append(f"sent the report to the robot room ({inputs['state']})")
+    return "; ".join(said)
 
 
 RUNS = "https://api.github.com/repos/{owner}/{name}/actions/workflows/scorecard.yml/runs?status=success&per_page=3"

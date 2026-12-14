@@ -1,8 +1,9 @@
 name: Findability check
 # Once a week (and within the hour after any repo's Scorecard runs), check that CH's public repos and site pages are easy to find:
 # descriptions, homepage links, topics, social previews, page preview tags,
-# sitemap dates and dead README links. Keeps ONE "Findability report" issue up to
-# date and closes it when everything passes. No AI, no API key.
+# sitemap dates and dead README links. Keeps ONE "Findability report" up to date in the
+# private robot room (through bite's room-note.yml, started with WATCHDOG_TOKEN) and closes it
+# when everything passes. Never a public issue (CH 12-14). No AI, no API key.
 
 on:
   schedule:
@@ -16,7 +17,7 @@ on:
 
 permissions:
   contents: read
-  issues: write
+  issues: write  # only to close the old public report issue, once
   actions: read  # the hourly run reads when each repo's Scorecard workflow last finished
 
 jobs:
@@ -31,10 +32,11 @@ jobs:
         run: |
           python -m pip install --quiet pytest
           python -m pytest -q tests/test_findability.py
-      - name: Check and update the report issue
+      - name: Check and send the report to the robot room
         if: github.event_name != 'pull_request'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          WATCHDOG_TOKEN: ${{ secrets.WATCHDOG_TOKEN }}  # Actions: write on bite, to start its room-note.yml
           GATE: ${{ github.event.schedule == '29 * * * *' && '--if-scorecard-changed' || '' }}
         run: python .github/scripts/findability.py $GATE
       - name: Dry run on pull requests (prints the report, touches no issue)

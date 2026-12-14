@@ -1,5 +1,7 @@
 """Offline tests for .github/scripts/findability.py (no network: a fake fetch stands in)."""
 import json
+
+import pytest
 import sys
 from pathlib import Path
 
@@ -92,26 +94,34 @@ def fake_web(pages):
     return fetch, calls
 
 
-def test_publish_opens_updates_and_closes_one_issue():
+def test_the_report_goes_to_the_robot_room_never_a_public_issue():
+    # CH 12-14 "we keep fixing but things keep leaking": a report for the maintainer never opens in a public repo
     api = "https://api.github.com/repos/connabyss/connabyss/issues"
     listing = api + "?state=all&creator=github-actions%5Bbot%5D&per_page=100"
-    # nothing wrong, no issue yet: stay quiet
-    fetch, calls = fake_web({listing: (200, "[]")})
-    assert f.publish({}, fetch) == "all clear, no issue needed"
-    assert [c for c in calls if c[0] != "GET"] == []
-    # something wrong, no issue yet: open one
-    fetch, calls = fake_web({listing: (200, "[]"), ("POST", api): (201, "{}")})
-    f.publish({"trawl": ["no custom social preview"]}, fetch)
-    assert calls[-1][0] == "POST" and calls[-1][2]["title"] == f.TITLE
-    # all fixed, issue open: close it, never open a second one
+    fetch, calls = fake_web({listing: (200, "[]"), ("POST", f.DOOR): (204, "")})
+    assert "robot room (open)" in f.publish({"trawl": ["no custom social preview"]}, fetch)
+    writes = [c for c in calls if c[0] != "GET"]
+    assert len(writes) == 1 and writes[0][1] == f.DOOR
+    sent = writes[0][2]["inputs"]
+    assert sent["from"] == "connabyss/connabyss" and sent["title"] == f.TITLE and sent["state"] == "open"
+    assert "no custom social preview" in sent["body"]
+    # all fixed: the room note closes, still nothing public
+    fetch, calls = fake_web({listing: (200, "[]"), ("POST", f.DOOR): (204, "")})
+    f.publish({}, fetch)
+    assert [c[2]["inputs"]["state"] for c in calls if c[0] != "GET"] == ["closed"]
+    # the old public report, still open: closed once, with no link into the private room
     old = [{"number": 7, "title": f.TITLE, "state": "open", "body": f.MARK + "\nold"}]
-    fetch, calls = fake_web({listing: (200, json.dumps(old)), ("PATCH", api + "/7"): (200, "{}")})
-    assert "closed" in f.publish({}, fetch)
-    assert calls[-1][0] == "PATCH" and calls[-1][2]["state"] == "closed"
-    # same report as last week: no write at all
-    same = [{"number": 7, "title": f.TITLE, "state": "closed", "body": f.render({})}]
-    fetch, calls = fake_web({listing: (200, json.dumps(same))})
-    assert f.publish({}, fetch) == "report unchanged"
+    fetch, calls = fake_web({listing: (200, json.dumps(old)), ("POST", api + "/7/comments"): (201, "{}"),
+                             ("PATCH", api + "/7"): (200, "{}"), ("POST", f.DOOR): (204, "")})
+    f.publish({}, fetch)
+    public = [c for c in calls if c[0] != "GET" and c[1] != f.DOOR]
+    assert [c[0] for c in public] == ["POST", "PATCH"] and public[1][2] == {"state": "closed"}
+    assert "robot-room" not in json.dumps(public)
+    # the door didn't open: fail loudly, never file in public instead
+    fetch, calls = fake_web({listing: (200, "[]"), ("POST", f.DOOR): (403, "")})
+    with pytest.raises(RuntimeError):
+        f.publish({"trawl": ["x"]}, fetch)
+    assert not [c for c in calls if c[0] != "GET" and c[1] != f.DOOR]
 
 
 def test_gather_flags_a_page_missing_preview_tags():

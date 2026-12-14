@@ -1,0 +1,32 @@
+{
+ "about": "Every file here that can write to GitHub, and the public kind of post it makes. Checked by .github/robot_doors.py in CI. A report for the maintainer is never a public kind: it goes to the private robot room.",
+ "files": {
+  ".github/scripts/desk.py": {
+   "kind": [
+    "needs-ch"
+   ],
+   "why": "\"Listings out of date\" @mentions the owner only when a store needs a person; waits on others go to QUEUE.md"
+  },
+  ".github/scripts/findability.py": {
+   "kind": [
+    "room",
+    "tidy"
+   ],
+   "why": "the report goes to the robot room through bite's room-note.yml; closes the old public issue once"
+  },
+  ".github/scripts/watchdog.py": {
+   "kind": [
+    "actions"
+   ],
+   "why": "restarts missed runs; what it can't fix goes to its own red run, never an issue (connabyss PR 126)"
+  },
+  ".github/workflows/welcome.yml": {
+   "kind": [
+    "thanks",
+    "muted",
+    "tidy"
+   ],
+   "why": "the merge thank-you; hellos stay off while robots are muted; fixes its own old thank-yous"
+  }
+ }
+}
