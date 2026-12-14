@@ -1,0 +1,34 @@
+{
+ "merged": 56,
+ "projects": 30,
+ "oeis_terms": 3,
+ "pf": {
+  "days": 23,
+  "record": 2,
+  "count": 8,
+  "last": "THE LMARENA AGENT"
+ },
+ "shift": {
+  "since": "2026-12-13T12:57:42Z",
+  "at": "2026-12-14T12:57:42Z",
+  "runs": 2302,
+  "failed": 7,
+  "merged": 49,
+  "repos": 6,
+  "by_robots": 5,
+  "robots": 58,
+  "siege": {
+   "loops": 13,
+   "flagged": 1,
+   "outside": 1,
+   "days": 23
+  },
+  "hunt": {
+   "cleared_to": 39450709825264,
+   "issue": 127,
+   "state": "running",
+   "done": 39,
+   "workers": 10
+  }
+ }
+}
