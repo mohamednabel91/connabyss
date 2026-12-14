@@ -7,6 +7,8 @@ Fixes and tests I've sent to other projects, most found with [Bite](https://gith
 Every pull request of mine merged into another project, newest first. This list updates itself every day.
 
 <!-- auto:merged-all -->
+- **plannotator**
+  - Guard the pinned first column's classes in a scrolled table ([#4988](https://github.com/backnotprop/plannotator/pull/4988))
 - **indexmap**
   - Add tests for get_key_value_mut and split_at_checked ([#455](https://github.com/indexmap-rs/indexmap/pull/455))
 - **PyBoy**
