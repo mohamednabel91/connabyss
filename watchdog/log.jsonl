@@ -152,3 +152,6 @@
 {"at": "2026-12-14T08:54Z", "repo": "connabyss/past-forever", "workflow": "sign", "why": "missed the Mon 05:07 UTC run", "result": "left to the Robot manager (bite issue 407)"}
 {"at": "2026-12-14T10:04Z", "repo": "connabyss/past-forever", "workflow": "welcome keeper", "why": "missed the Mon 06:41 UTC run", "result": "left to the Robot manager (bite issue 407)"}
 {"at": "2026-12-14T10:04Z", "repo": "connabyss/bite", "workflow": "license-check", "why": "missed the Mon 06:17 UTC run", "result": "left to the Robot manager (bite issue 407)"}
+{"at": "2026-12-14T11:15Z", "repo": "connabyss/past-forever", "workflow": "codeql", "why": "missed the Mon 07:41 UTC run", "result": "left to the Robot manager (bite issue 407)"}
+{"at": "2026-12-14T11:15Z", "repo": "connabyss/bite", "workflow": "codeql", "why": "missed the Mon 07:41 UTC run", "result": "left to the Robot manager (bite issue 407)"}
+{"at": "2026-12-14T11:15Z", "repo": "connabyss/trawl", "workflow": "codeql", "why": "missed the Mon 07:41 UTC run", "result": "left to the Robot manager (bite issue 407)"}
