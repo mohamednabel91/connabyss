@@ -13,14 +13,15 @@ Every pull request of mine merged into another project, newest first. This list 
   - Add tests for get_key_value_mut and split_at_checked ([#455](https://github.com/indexmap-rs/indexmap/pull/455))
 - **PyBoy**
   - Emulate the DMG STAT write quirk ([#453](https://github.com/Baekalfen/PyBoy/pull/453))
+- **RetroArch**
+  - Decode 1-bit paletted BMPs ([#20279](https://github.com/libretro/RetroArch/commit/db3fad57f))
+  - Honour tRNS colour keys on greyscale and truecolour images ([#20221](https://github.com/libretro/RetroArch/commit/1270b191b))
+  - Decode 15/16-bit colour as A1R5G5B5 ([#20220](https://github.com/libretro/RetroArch/commit/22c363e73))
+  - Start BI_BITFIELDS pixels at the file's pixel offset ([#20219](https://github.com/libretro/RetroArch/commit/b79bcf4ff))
 - **pldb**
   - Add Trawl and Past Forever ([#700](https://github.com/breck7/pldb/pull/700))
 - **lumibot**
   - Pin the clock for the daily gap marker age check ([#1344](https://github.com/Lumiwealth/lumibot/pull/1344))
-- **RetroArch**
-  - Honour tRNS colour keys on greyscale and truecolour images ([#20221](https://github.com/libretro/RetroArch/commit/1270b191b))
-  - Decode 15/16-bit colour as A1R5G5B5 ([#20220](https://github.com/libretro/RetroArch/commit/22c363e73))
-  - Start BI_BITFIELDS pixels at the file's pixel offset ([#20219](https://github.com/libretro/RetroArch/commit/b79bcf4ff))
 - **PraisonAI**
   - Convert Enum, date, UUID, Decimal and Path tool arguments ([#6928](https://github.com/MervinPraison/PraisonAI/pull/6928))
   - Remove the redundant guarded shared-memory loop ([#6902](https://github.com/MervinPraison/PraisonAI/pull/6902))
