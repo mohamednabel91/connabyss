@@ -270,3 +270,67 @@ def test_hand_landed_pull_requests_count_once_so_the_profile_matches_the_repair_
     assert [(p["repo"], p["number"]) for p in out] == [("a/x", 1), ("libretro/RetroArch", 20220)]
     assert out[1]["title"] == "Decode 16-bit colour" and out[1]["name"] == "RetroArch"
     assert refresh.merged_line(out).startswith("**2 PRs merged into 2 other projects**")
+
+
+def _fake_github(prs, commits):
+    """search -> the closed, unmerged pull requests; repos/R/commits -> commits[R] (an Exception is raised)."""
+    import urllib.error
+    calls = []
+
+    def get(url, token=False):
+        calls.append(url)
+        if "/search/issues" in url:
+            return json.dumps({"items": prs})
+        repo = url.split("/repos/", 1)[1].split("/commits", 1)[0]
+        got = commits.get(repo, [])
+        if isinstance(got, Exception):
+            raise got
+        return json.dumps(got)
+    return get, calls, urllib.error
+
+
+def _pr(repo, n, title, created="2026-12-10T00:00:00Z"):
+    return {"repository_url": f"https://api.github.com/repos/{repo}", "number": n, "title": title,
+            "created_at": created}
+
+
+def _commit(msg, sha="db3fad57f", date="2026-12-10T05:00:00Z"):
+    return {"html_url": f"https://github.com/x/commit/{sha}", "commit": {"message": msg, "committer": {"date": date}}}
+
+
+def test_a_fix_the_maintainer_landed_by_hand_counts_without_anyone_listing_it():
+    # 12-14 sweep: RetroArch landed db3fad57f by hand (pull request 20279 shows closed) and the profile said 54
+    get, calls, _ = _fake_github([_pr("libretro/RetroArch", 20279, "rbmp: decode 1-bit paletted BMPs")],
+                                 {"libretro/RetroArch": [_commit("rbmp: decode 1-bit paletted BMPs\n\nbody")]})
+    rows = refresh.landed_by_commit(get)
+    assert rows == [{"date": "2026-12-10", "repo": "libretro/RetroArch", "pr": 20279,
+                     "title": "rbmp: decode 1-bit paletted BMPs", "url": "https://github.com/x/commit/db3fad57f"}]
+    assert "since=2026-12-10T00%3A00%3A00Z" in calls[1] and "author=connabyss" in calls[1]
+    # listed in landed.json too: still counted once
+    both = refresh.with_landed(refresh.with_landed([], json.dumps(rows)), json.dumps(rows))
+    assert len(both) == 1
+
+
+def test_a_closed_pull_request_without_its_commit_upstream_is_not_counted():
+    cases = [
+        [],                                                          # nothing of CH's landed
+        [_commit("rbmp: something else")],                           # a different fix
+        [_commit("Revert \"rbmp: decode 1-bit paletted BMPs\"")],    # a revert isn't the fix
+        [_commit("rbmp: decode 1-bit paletted BMPs (#20301)")],      # landed through another, merged pull request
+    ]
+    for commits in cases:
+        get, _, _ = _fake_github([_pr("libretro/RetroArch", 20279, "rbmp: decode 1-bit paletted BMPs")],
+                                 {"libretro/RetroArch": commits})
+        assert refresh.landed_by_commit(get) == [], commits
+    # the same title with its own number, other case and spacing still counts
+    get, _, _ = _fake_github([_pr("o/r", 7, "Fix the  Thing")], {"o/r": [_commit("fix the thing (#7)")]})
+    assert len(refresh.landed_by_commit(get)) == 1
+
+
+def test_one_unreadable_project_or_an_awesome_list_never_sinks_the_count():
+    get, calls, err = _fake_github(
+        [_pr("a/blocked", 1, "t"), _pr("b/awesome-x", 2, "t"), _pr("c/ok", 3, "t")],
+        {"a/blocked": OSError("HTTP Error 403: Forbidden"), "c/ok": [_commit("t")]})
+    rows = refresh.landed_by_commit(get)
+    assert [r["repo"] for r in rows] == ["c/ok"]
+    assert not any("awesome" in u for u in calls[1:])  # lists aren't fixes, same as the merged search

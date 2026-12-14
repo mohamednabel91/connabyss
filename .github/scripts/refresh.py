@@ -250,6 +250,42 @@ def with_landed(prs, text):
     return sorted(out, key=lambda pr: pr["closed"], reverse=True)
 
 
+def _same_title(a):
+    """A title as a commit and its pull request both carry it: no "(#N)" tail, case and spacing ignored."""
+    return " ".join(re.sub(r"\s*\(#\d+\)\s*$", "", a or "").lower().split())
+
+
+def landed_by_commit(get=fetch):
+    """Closed, unmerged pull requests whose fix still landed: the maintainer committed it as CH's own commit on the
+    project's default branch (12-14 sweep: RetroArch landed db3fad57f by hand and the count said 54, not 55).
+    A pull request counts only when a commit by connabyss with its exact title is on the default branch and was made
+    after the pull request was opened. A commit whose "(#N)" names another pull request landed through that one and
+    is already counted, so it doesn't count again. Returns rows shaped like landed.json."""
+    q = "author:connabyss is:pr is:closed is:unmerged -user:connabyss"
+    url = "https://api.github.com/search/issues?" + urllib.parse.urlencode({"q": q, "per_page": 100})
+    out = []
+    for item in json.loads(get(url, token=True))["items"]:
+        repo = item["repository_url"].split("/repos/", 1)[1]
+        if "awesome" in repo.lower():
+            continue
+        want = _same_title(item["title"])
+        since = urllib.parse.quote(item["created_at"])
+        try:
+            commits = json.loads(get(f"https://api.github.com/repos/{repo}/commits?author=connabyss&since={since}"
+                                     "&per_page=100", token=True))
+        except (OSError, ValueError) as e:  # one unreadable project only leaves its own fix uncounted
+            print(f"couldn't read {repo}'s commits ({e}); its pull request {item['number']} isn't counted")
+            continue
+        for c in commits if isinstance(commits, list) else []:
+            first = (c.get("commit") or {}).get("message", "").split("\n")[0]
+            other = re.search(r"\(#(\d+)\)\s*$", first)
+            if _same_title(first) == want and not (other and int(other.group(1)) != item["number"]):
+                out.append({"date": c["commit"]["committer"]["date"][:10], "repo": repo, "pr": item["number"],
+                            "title": item["title"], "url": c["html_url"]})
+                break
+    return out
+
+
 def prs():
     global _prs
     if _prs is None:
@@ -258,6 +294,10 @@ def prs():
             _prs = with_landed(_prs, fetch(LANDED))
         except (OSError, ValueError, KeyError) as e:  # the site is down: count what the search found, say why
             print(f"landed.json not read ({e}); counting searched pull requests only")
+        try:  # hand-landed fixes nobody wrote into landed.json yet
+            _prs = with_landed(_prs, json.dumps(landed_by_commit()))
+        except (OSError, ValueError, KeyError) as e:
+            print(f"couldn't look for fixes landed by hand ({e}); counting the rest only")
     return _prs
 
 
