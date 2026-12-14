@@ -9,15 +9,16 @@ Every pull request of mine merged into another project, newest first. This list 
 <!-- auto:merged-all -->
 - **plannotator**
   - Guard the pinned first column's classes in a scrolled table ([#4988](https://github.com/backnotprop/plannotator/pull/4988))
-- **indexmap**
-  - Add tests for get_key_value_mut and split_at_checked ([#455](https://github.com/indexmap-rs/indexmap/pull/455))
-- **PyBoy**
-  - Emulate the DMG STAT write quirk ([#453](https://github.com/Baekalfen/PyBoy/pull/453))
 - **RetroArch**
+  - Decode signed BC4/BC5 (BC4S/BC5S, *_SNORM) as signed ([#20314](https://github.com/libretro/RetroArch/commit/43aca216c73b4fccffed7c2f7345a6906678dc1e))
   - Decode 1-bit paletted BMPs ([#20279](https://github.com/libretro/RetroArch/commit/db3fad57f))
   - Honour tRNS colour keys on greyscale and truecolour images ([#20221](https://github.com/libretro/RetroArch/commit/1270b191b))
   - Decode 15/16-bit colour as A1R5G5B5 ([#20220](https://github.com/libretro/RetroArch/commit/22c363e73))
   - Start BI_BITFIELDS pixels at the file's pixel offset ([#20219](https://github.com/libretro/RetroArch/commit/b79bcf4ff))
+- **indexmap**
+  - Add tests for get_key_value_mut and split_at_checked ([#455](https://github.com/indexmap-rs/indexmap/pull/455))
+- **PyBoy**
+  - Emulate the DMG STAT write quirk ([#453](https://github.com/Baekalfen/PyBoy/pull/453))
 - **pldb**
   - Add Trawl and Past Forever ([#700](https://github.com/breck7/pldb/pull/700))
 - **lumibot**
